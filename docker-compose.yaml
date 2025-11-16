@@ -1,0 +1,48 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gbu_db
+      POSTGRES_USER: gbu_user
+      POSTGRES_PASSWORD: gbu_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  app:
+    build: .
+    container_name: app
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://gbu_user:gbu_password@postgres:5432/gbu_db
+      - REDIS_HOST=redis
+      - PYTHONPATH=/app
+    depends_on:
+      - postgres
+      - redis
+    # НЕТ команды command - используется команда из Dockerfile
+
+  telegram-bot:
+    build: .
+    container_name: telegram-bot
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://gbu_user:gbu_password@postgres:5432/gbu_db
+      - REDIS_HOST=redis
+      - FASTAPI_URL=http://app:8000
+    depends_on:
+      - app
+    # command: sh -c "mkdir -p frontend/tgbot/tmp && python frontend/bot.py"
+    command: python frontend/bot.py

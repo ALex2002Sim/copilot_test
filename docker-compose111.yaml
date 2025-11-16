@@ -1,0 +1,28 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  fastapi:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    environment:
+      - APP_ENV=production
+
+  telegram-bot:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - fastapi
+
+volumes:
+  redis_data: 
